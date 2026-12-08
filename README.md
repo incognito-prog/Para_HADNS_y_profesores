@@ -1,1 +1,0 @@
-# Peque-o_detalle
