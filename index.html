@@ -302,17 +302,12 @@ function animUniverso(){
   requestAnimationFrame(animUniverso);
 }
 
-let ctxA=null,comp=null,son=false,tmr=null,paso=0;
+let ctxA=null,son=false,tmr=null,paso=0;
 
 function desbloquearAudio(){
   if(!ctxA){
     const C=window.AudioContext||window.webkitAudioContext;
     ctxA=new C();
-    comp=ctxA.createDynamicsCompressor();
-    comp.threshold.setValueAtTime(-20,ctxA.currentTime);
-    comp.knee.setValueAtTime(24,ctxA.currentTime);
-    comp.ratio.setValueAtTime(6,ctxA.currentTime);
-    comp.connect(ctxA.destination);
   }
   if(ctxA.state==="suspended") ctxA.resume();
 }
@@ -320,29 +315,29 @@ function desbloquearAudio(){
 function nota(f,dur,vol){
   desbloquearAudio();
   const t=ctxA.currentTime;
-  const v=vol*0.48;
+  const v=vol*0.35;
 
   const flt=ctxA.createBiquadFilter();
   flt.type="lowpass";
-  flt.frequency.setValueAtTime(Math.min(f*3.2,1600),t);
-  flt.frequency.exponentialRampToValueAtTime(f*1.1,t+dur*0.9);
+  flt.frequency.setValueAtTime(f*2.8,t);
+  flt.frequency.exponentialRampToValueAtTime(f*1.1,t+dur*0.85);
 
   const env=ctxA.createGain();
   env.gain.setValueAtTime(0.0001,t);
-  env.gain.linearRampToValueAtTime(v,t+0.03);
-  env.gain.exponentialRampToValueAtTime(v*0.35,t+0.45);
+  env.gain.linearRampToValueAtTime(v,t+0.025);
+  env.gain.exponentialRampToValueAtTime(v*0.3,t+0.35);
   env.gain.exponentialRampToValueAtTime(0.0001,t+dur);
 
-  const o1=ctxA.createOscillator(),g1=ctxA.createGain();
-  o1.type="sine";o1.frequency.setValueAtTime(f,t);g1.gain.setValueAtTime(0.75,t);
-  o1.connect(g1);g1.connect(flt);o1.start(t);o1.stop(t+dur+0.05);
+  const osc=ctxA.createOscillator();
+  osc.type="triangle";
+  osc.frequency.setValueAtTime(f,t);
 
-  const o2=ctxA.createOscillator(),g2=ctxA.createGain();
-  o2.type="triangle";o2.frequency.setValueAtTime(f,t);o2.detune.setValueAtTime(2,t);g2.gain.setValueAtTime(0.25,t);
-  o2.connect(g2);g2.connect(flt);o2.start(t);o2.stop(t+dur+0.05);
-
+  osc.connect(flt);
   flt.connect(env);
-  env.connect(comp);
+  env.connect(ctxA.destination);
+
+  osc.start(t);
+  osc.stop(t+dur+0.05);
 }
 
 const mel=[
@@ -363,7 +358,7 @@ function toggleM(){
     son=true;
     b.textContent="🎹 ON";
     stepM();
-    tmr=setInterval(stepM,440);
+    tmr=setInterval(stepM,420);
   }else{
     son=false;
     clearInterval(tmr);
@@ -373,9 +368,9 @@ function toggleM(){
 
 function stepM(){
   const n=mel[paso];
-  if(n.b) nota(n.b,2.8,0.28);
+  if(n.b) nota(n.b,2.6,0.28);
   if(n.a) nota(n.a,1.6,0.16);
-  if(n.m) nota(n.m,2.1,0.34);
+  if(n.m) nota(n.m,2.0,0.34);
   paso=(paso+1)%mel.length;
 }
 
